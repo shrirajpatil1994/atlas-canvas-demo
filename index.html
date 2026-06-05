@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Strategy &amp; Ops — Canvas Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0B2B2E; --teal:#028090; --sea:#00A896; --mint:#02C39A;
+    --paper:#ffffff; --canvas:#EAF2F2; --line:#D6E4E4; --slate:#5A6B6D;
+    --brand:#E2674A; --darktext:#12393C;
+    --disp:'Fraunces',Georgia,serif; --ui:'Manrope',system-ui,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:
+      radial-gradient(1200px 700px at 80% -10%, #103a3e 0%, transparent 60%),
+      radial-gradient(900px 600px at 0% 110%, #0d3236 0%, transparent 55%),
+      var(--ink);
+    font-family:var(--ui);display:flex;align-items:center;justify-content:center;
+    min-height:100%;overflow:hidden;color:var(--darktext);
+  }
+  .stage{position:relative;width:min(96vw,1280px);aspect-ratio:16/9;
+    background:linear-gradient(180deg,#fbfdfd,#f3f8f8);border-radius:1.1cqw;overflow:hidden;
+    box-shadow:0 40px 120px rgba(0,0,0,.55),0 2px 0 rgba(255,255,255,.4) inset;container-type:size}
+  .scene{position:absolute;inset:0}
+
+  .chrome{position:absolute;top:0;left:0;right:0;height:6.4cqh;display:flex;align-items:center;gap:1cqw;
+    padding:0 2.4cqw;border-bottom:1px solid #e7efef;background:rgba(255,255,255,.72);backdrop-filter:blur(6px);z-index:9}
+  .logo{width:2.3cqw;height:2.3cqw;border-radius:.6cqw;background:linear-gradient(135deg,var(--teal),var(--mint));box-shadow:0 .4cqw 1cqw rgba(2,128,144,.35)}
+  .brandname{font-family:var(--disp);font-weight:600;font-size:1.7cqw;color:var(--ink)}
+  .brandsub{font-size:1.05cqw;color:var(--slate);margin-left:.2cqw;font-weight:500}
+  .dots{margin-left:auto;display:flex;gap:.7cqw}
+  .dots i{width:1.05cqw;height:1.05cqw;border-radius:50%;display:block}
+  .dots i:nth-child(1){background:#f2b8ad}.dots i:nth-child(2){background:#f7d9a0}.dots i:nth-child(3){background:#a9dcc9}
+
+  /* prompt */
+  .promptWrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:8;
+    transition:opacity .5s, transform .7s cubic-bezier(.2,.7,.2,1)}
+  .kicker{font-size:1.15cqw;letter-spacing:.32em;text-transform:uppercase;color:var(--teal);font-weight:700;margin-bottom:2.2cqh;opacity:0;transform:translateY(8px);transition:.6s}
+  .kicker.show{opacity:1;transform:none}
+  .prompt{width:62cqw;background:#fff;border:1px solid var(--line);border-radius:1.4cqw;padding:2.4cqh 1.6cqw;display:flex;align-items:center;gap:1.2cqw;
+    box-shadow:0 1.4cqw 4cqw rgba(11,43,46,.10);opacity:0;transform:translateY(14px) scale(.985);transition:opacity .5s, transform .6s cubic-bezier(.2,.7,.2,1), border-color .3s, box-shadow .3s}
+  .prompt.show{opacity:1;transform:none}
+  .prompt.active{border-color:var(--sea);box-shadow:0 0 0 .4cqw rgba(0,168,150,.15),0 1.4cqw 4cqw rgba(11,43,46,.12)}
+  .pchip{width:2.6cqw;height:2.6cqw;flex:0 0 auto;border-radius:.8cqw;background:linear-gradient(135deg,var(--teal),var(--mint));display:flex;align-items:center;justify-content:center}
+  .pchip svg{width:1.5cqw;height:1.5cqw;fill:#fff}
+  .ptext{font-size:2.05cqw;color:var(--darktext);white-space:nowrap;overflow:hidden;font-weight:500}
+  .ptext .ph{color:#9bb0b0}
+  .caret{display:inline-block;width:.18cqw;height:2.5cqw;background:var(--sea);margin-left:.15cqw;vertical-align:-.4cqw;animation:blink 1s steps(1) infinite;border-radius:2px}
+  .caret.hide{display:none}
+  @keyframes blink{50%{opacity:0}}
+  .send{margin-left:auto;flex:0 0 auto;width:3.2cqw;height:3.2cqw;border-radius:.9cqw;background:var(--ink);display:flex;align-items:center;justify-content:center;transition:transform .25s, background .25s}
+  .send svg{width:1.5cqw;height:1.5cqw;fill:#fff}
+  .send.go{background:var(--teal);transform:scale(1.06)}
+  .hint{margin-top:2cqh;font-size:1.15cqw;color:var(--slate);opacity:0;transition:.5s}
+  .hint.show{opacity:1}
+  .promptWrap.lift{transform:translateY(-30cqh) scale(.62);opacity:0}
+
+  /* thinking */
+  .think{position:absolute;left:50%;top:50%;transform:translate(-50%,-46%) scale(.96);z-index:8;width:42cqw;background:#fff;border:1px solid var(--line);
+    border-radius:1.3cqw;padding:3cqh 2cqw;box-shadow:0 1.6cqw 4cqw rgba(11,43,46,.12);opacity:0;transition:opacity .45s, transform .5s cubic-bezier(.2,.7,.2,1)}
+  .think.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  .think.out{opacity:0;transform:translate(-50%,-54%) scale(.97)}
+  .thead{display:flex;align-items:center;gap:1cqw;margin-bottom:2.2cqh}
+  .spin{width:2.1cqw;height:2.1cqw;border-radius:50%;border:.32cqw solid #d8e8e6;border-top-color:var(--teal);animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .thead b{font-size:1.55cqw;color:var(--ink);font-weight:700}
+  .step{display:flex;align-items:center;gap:.9cqw;font-size:1.3cqw;color:#9fb2b2;margin:1.15cqh 0;opacity:.45;transition:.4s;font-weight:500}
+  .step .tick{width:1.7cqw;height:1.7cqw;border-radius:50%;border:.2cqw solid #cfe0de;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .step .tick svg{width:1cqw;height:1cqw;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+  .step.done{color:var(--darktext);opacity:1}
+  .step.done .tick{background:var(--mint);border-color:var(--mint)}
+
+  /* canvas */
+  .canvasView{position:absolute;left:0;right:0;top:6.4cqh;bottom:0;overflow:hidden;z-index:2;opacity:0;transition:opacity .5s}
+  .canvasView.show{opacity:1}
+  .canvas{position:absolute;inset:0;background:radial-gradient(circle at 1px 1px,#d2e1e1 1px,transparent 0) 0 0/2.4cqw 2.4cqw,var(--canvas);padding:2.6cqh 2.4cqw}
+  .ctitle{font-family:var(--disp);font-weight:600;font-size:2.1cqw;color:var(--ink);margin-bottom:2.2cqh;display:flex;align-items:center;gap:1cqw;opacity:0;transform:translateY(6px);transition:.5s}
+  .ctitle.show{opacity:1;transform:none}
+  .ctitle .pill{font-family:var(--ui);font-size:1.05cqw;font-weight:700;color:var(--teal);background:#dcefe9;border:1px solid #b9ecdd;padding:.5cqh .8cqw;border-radius:1cqw;letter-spacing:.04em}
+  .recalc{font-family:var(--ui);font-size:1.05cqw;font-weight:700;color:#9A6B00;background:#fbefcb;border:1px solid #f3dd9b;padding:.5cqh .8cqw;border-radius:1cqw;opacity:0;transition:.4s;display:flex;align-items:center;gap:.5cqw}
+  .recalc.show{opacity:1}
+  .recalc .mini{width:1.1cqw;height:1.1cqw;border-radius:50%;border:.2cqw solid #e7c873;border-top-color:#9A6B00;animation:spin .8s linear infinite}
+  .grid{position:relative;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:1.5cqw;height:78%}
+  .tile{background:#fff;border:1px solid #e1ecec;border-radius:1cqw;padding:1.6cqh 1.1cqw;box-shadow:0 1cqw 2.4cqw rgba(11,43,46,.07);
+    opacity:0;transform:translateY(16px) scale(.97);transition:opacity .5s, transform .55s cubic-bezier(.2,.7,.2,1), box-shadow .4s;display:flex;flex-direction:column;min-height:0}
+  .tile.in{opacity:1;transform:none}
+  .tile.hl{box-shadow:0 0 0 .35cqw rgba(2,195,154,.25),0 1cqw 2.4cqw rgba(11,43,46,.10)}
+  .th{display:flex;align-items:center;gap:.7cqw;margin-bottom:1.2cqh}
+  .th .ic{width:1.7cqw;height:1.7cqw;flex:0 0 auto}
+  .th .ic svg{width:100%;height:100%;display:block}
+  .th b{font-size:1.2cqw;color:var(--ink);font-weight:700}
+  .th .ln{height:1px;background:#eef3f3;flex:1;margin-left:.4cqw}
+
+  /* mini flow in tile */
+  .mflow{position:relative;flex:1;min-height:0}
+  .mnode{position:absolute;border:1.4px solid var(--teal);background:#f4fafa;border-radius:.6cqw;display:flex;align-items:center;justify-content:center;font-size:1cqw;font-weight:700;color:var(--darktext)}
+  .mnode#mA{left:6%;top:26%;width:38%;height:26%}.mnode#mB{left:56%;top:26%;width:38%;height:26%}
+  .mnode#mC{left:56%;top:64%;width:38%;height:26%}.mnode#mD{left:6%;top:64%;width:38%;height:26%}
+  .mflow svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  .mflow svg line{stroke:var(--sea);stroke-width:1.4;fill:none}
+
+  /* clickable hint on a tile element */
+  .opener{cursor:pointer}
+
+  /* reveal-able downstream bits */
+  .ds{opacity:0;transition:opacity .5s, transform .5s}
+  .ds.in{opacity:1;transform:none}
+
+  /* ---------- FULL-SCREEN EDITORS ---------- */
+  .editor{position:absolute;left:0;right:0;top:6.4cqh;bottom:0;z-index:5;opacity:0;visibility:hidden;
+    transform:scale(.42);transition:opacity .55s ease, transform .7s cubic-bezier(.2,.7,.2,1), visibility .7s;
+    background:radial-gradient(circle at 1px 1px,#d2e1e1 1px,transparent 0) 0 0/2.4cqw 2.4cqw,var(--canvas);padding:3cqh 3cqw}
+  #flowEditor{transform-origin:17% 30%}
+  #docEditor{transform-origin:17% 78%}
+  .editor.show{opacity:1;visibility:visible;transform:scale(1)}
+  .ehead{display:flex;align-items:center;gap:1cqw;margin-bottom:2cqh}
+  .ehead .ic{width:2cqw;height:2cqw}.ehead .ic svg{width:100%;height:100%}
+  .ehead b{font-family:var(--disp);font-weight:600;font-size:2cqw;color:var(--ink)}
+  .ehead .tag{font-size:1cqw;font-weight:700;color:var(--teal);background:#dcefe9;border:1px solid #b9ecdd;padding:.4cqh .7cqw;border-radius:1cqw;margin-left:.4cqw}
+  .ehead .close{margin-left:auto;width:2.8cqw;height:2.8cqw;border-radius:.7cqw;border:1px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .ehead .close svg{width:1.4cqw;height:1.4cqw;stroke:var(--slate);stroke-width:2.4;fill:none;stroke-linecap:round}
+  .ehead .dl{width:auto;padding:0 1cqw;height:2.8cqw;border-radius:.7cqw;background:var(--teal);color:#fff;display:flex;align-items:center;gap:.5cqw;font-weight:700;font-size:1.15cqw;cursor:pointer;border:none}
+  .ehead .dl svg{width:1.3cqw;height:1.3cqw;stroke:#fff;stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+
+  /* big flow diagram */
+  .fcanvas{position:relative;height:84%;background:#fff;border:1px solid #e1ecec;border-radius:1cqw;box-shadow:0 1cqw 2.4cqw rgba(11,43,46,.06);overflow:hidden}
+  .fcanvas .bg{position:absolute;inset:0;background:radial-gradient(circle at 1px 1px,#eef4f4 1px,transparent 0) 0 0/2cqw 2cqw}
+  .fnode{position:absolute;border:1.6px solid var(--teal);background:#f4fafa;border-radius:.8cqw;display:flex;align-items:center;justify-content:center;
+    font-size:1.15cqw;font-weight:700;color:var(--darktext);text-align:center;padding:0 .6cqw;box-shadow:0 .5cqw 1.2cqw rgba(2,128,144,.08);
+    opacity:0;transform:scale(.85);transition:opacity .4s, transform .45s cubic-bezier(.2,.7,.2,1), border-color .4s, background .4s, box-shadow .4s}
+  .fnode.in{opacity:1;transform:none}
+  .fnode .lbl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transition:opacity .5s;padding:0 .5cqw}
+  .fnode .lbl.new{opacity:0;color:#0f7d57}
+  .fnode.swapped{border-color:var(--mint);background:#eafbf4;box-shadow:0 0 0 .35cqw rgba(2,195,154,.22)}
+  .fnode.fresh{border-color:var(--mint);background:#eafbf4;box-shadow:0 0 0 .35cqw rgba(2,195,154,.22)}
+  .fconn{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  .fconn line,.fconn path{stroke:var(--sea);stroke-width:1.5;fill:none}
+  .fconn .newc{opacity:0;transition:opacity .5s}
+  .fconn .newc.in{opacity:1}
+
+  .scribble{position:absolute;pointer-events:none;overflow:visible}
+  .scribble path{fill:none;stroke:var(--brand);stroke-width:2.4;stroke-linecap:round;stroke-dasharray:260;stroke-dashoffset:260;transition:stroke-dashoffset .85s ease}
+  .scribble.draw path{stroke-dashoffset:0}
+  .sketch{position:absolute;pointer-events:none;overflow:visible}
+  .sketch path{fill:none;stroke:var(--brand);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:520;stroke-dashoffset:520;transition:stroke-dashoffset .9s ease}
+  .sketch.draw path{stroke-dashoffset:0}
+  .sketch.fade{opacity:0;transition:opacity .4s}
+
+  .pencil{position:absolute;width:5%;opacity:0;transition:opacity .4s, left .9s cubic-bezier(.3,.7,.2,1), top .9s cubic-bezier(.3,.7,.2,1);z-index:6;transform-origin:bottom left}
+  .pencil.show{opacity:1}
+  .pencil.scratch{animation:wiggle .12s linear 6}
+  @keyframes wiggle{0%,100%{transform:rotate(8deg)}50%{transform:rotate(4deg) translate(-3%,2%)}}
+  .pencil svg{width:100%;height:auto;display:block;filter:drop-shadow(0 .4cqw .8cqw rgba(0,0,0,.18));transform:rotate(8deg)}
+
+  /* document editor */
+  .docwin{position:relative;height:84%;background:#fff;border:1px solid #e1ecec;border-radius:1cqw;box-shadow:0 1.4cqw 3cqw rgba(11,43,46,.10);
+    padding:3.4cqh 3cqw;overflow:hidden}
+  .docwin .brandbar{position:absolute;left:0;top:0;height:1cqh;width:100%;background:linear-gradient(90deg,var(--brand),#ee8a72)}
+  .doc-h1{font-family:var(--disp);font-weight:600;font-size:2.3cqw;color:var(--ink);margin:1cqh 0 .4cqh}
+  .doc-meta{font-size:1.1cqw;color:var(--slate);margin-bottom:2.4cqh;font-weight:600}
+  .doc-label{font-size:1cqw;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--teal);margin-top:1.6cqh;margin-bottom:.5cqh}
+  .doc-line{font-size:1.5cqw;color:var(--darktext);line-height:1.7;border-radius:.4cqw;padding:.2cqh .4cqw;transition:background .3s;display:inline-block}
+  .doc-line.editing{background:#fff3cf;box-shadow:0 0 0 2px #f3dd9b}
+  .doc-caret{display:none;width:.16cqw;height:1.7cqw;background:var(--teal);vertical-align:-.3cqw;margin-left:.05cqw;border-radius:2px;animation:blink 1s steps(1) infinite}
+  .doc-caret.on{display:inline-block}
+  .doc-body p{margin:.4cqh 0}
+
+  /* click cursor */
+  .cursor{position:absolute;width:2.2cqw;height:2.2cqw;z-index:10;opacity:0;transition:opacity .3s, left .6s cubic-bezier(.3,.7,.2,1), top .6s cubic-bezier(.3,.7,.2,1);pointer-events:none}
+  .cursor.show{opacity:1}
+  .cursor svg{width:100%;height:100%;filter:drop-shadow(0 .3cqw .6cqw rgba(0,0,0,.3))}
+  .ripple{position:absolute;width:3.4cqw;height:3.4cqw;border-radius:50%;border:.25cqw solid var(--teal);left:50%;top:50%;transform:translate(-50%,-50%) scale(.3);opacity:0;z-index:9;pointer-events:none}
+  .ripple.go{animation:rip .6s ease-out}
+  @keyframes rip{0%{opacity:.7;transform:translate(-50%,-50%) scale(.3)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.4)}}
+
+  /* voice */
+  .voice{position:absolute;left:50%;bottom:5cqh;transform:translateX(-50%) translateY(14px);z-index:8;display:flex;align-items:center;gap:1.1cqw;
+    background:rgba(11,43,46,.96);color:#fff;padding:1.7cqh 1.8cqw;border-radius:5cqw;box-shadow:0 1.4cqw 4cqw rgba(0,0,0,.4);opacity:0;
+    transition:opacity .4s, transform .5s cubic-bezier(.2,.7,.2,1);backdrop-filter:blur(4px)}
+  .voice.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .mic{width:2.4cqw;height:2.4cqw;border-radius:50%;background:linear-gradient(135deg,var(--sea),var(--mint));display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .mic svg{width:1.3cqw;height:1.3cqw;fill:#fff}
+  .bars{display:flex;align-items:center;gap:.32cqw;height:2.4cqw}
+  .bars i{width:.34cqw;background:var(--mint);border-radius:2px;height:30%}
+  .voice.show .bars i{animation:eq .9s ease-in-out infinite}
+  .bars i:nth-child(2){animation-delay:.12s}.bars i:nth-child(3){animation-delay:.24s}.bars i:nth-child(4){animation-delay:.36s}.bars i:nth-child(5){animation-delay:.48s}
+  @keyframes eq{0%,100%{height:25%}50%{height:92%}}
+  .vtext{font-size:1.45cqw;font-weight:600;white-space:nowrap}
+  .vtext .q{color:var(--mint)}
+
+  /* toasts */
+  .toast{position:absolute;left:50%;top:9cqh;transform:translateX(-50%) translateY(-10px);z-index:9;display:flex;align-items:center;gap:.7cqw;
+    color:#fff;padding:1.3cqh 1.4cqw;border-radius:1cqw;font-size:1.3cqw;font-weight:700;opacity:0;transition:.45s;box-shadow:0 1cqw 2.6cqw rgba(0,0,0,.3)}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .toast svg{width:1.5cqw;height:1.5cqw;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+  #toastDoc{background:#0f7d57}
+  #toastSync{background:var(--teal)}
+
+  /* title card */
+  .titlecard{position:absolute;inset:0;z-index:11;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:radial-gradient(1000px 600px at 80% -10%,#10474c 0%,transparent 60%),radial-gradient(800px 500px at 0% 110%,#0e3b40 0%,transparent 55%),var(--ink);
+    opacity:0;visibility:hidden;transition:opacity .7s, visibility .7s}
+  .titlecard.show{opacity:1;visibility:visible}
+  .tc-logo{width:5cqw;height:5cqw;border-radius:1.3cqw;background:linear-gradient(135deg,var(--teal),var(--mint));box-shadow:0 1cqw 3cqw rgba(2,195,154,.4);margin-bottom:3cqh;transform:scale(.9);transition:transform .7s cubic-bezier(.2,.7,.2,1)}
+  .titlecard.show .tc-logo{transform:scale(1)}
+  .tc-title{font-family:var(--disp);font-weight:600;font-size:3.8cqw;color:#fff;text-align:center;line-height:1.06}
+  .tc-title em{color:var(--mint);font-style:normal}
+  .tc-sub{margin-top:2.4cqh;font-size:1.5cqw;color:#bfe0de;font-weight:500;text-align:center}
+
+  /* controls */
+  .replay{position:absolute;top:2cqh;right:2cqw;z-index:14;display:flex;align-items:center;gap:.5cqw;background:rgba(255,255,255,.9);border:1px solid var(--line);
+    color:var(--ink);font-weight:700;font-size:1.15cqw;padding:1cqh 1.1cqw;border-radius:2cqw;cursor:pointer;opacity:0;transition:opacity .4s;pointer-events:none;box-shadow:0 .6cqw 1.6cqw rgba(0,0,0,.12)}
+  .replay.show{opacity:1;pointer-events:auto}
+  .replay svg{width:1.2cqw;height:1.2cqw;fill:var(--teal)}
+  .prog{position:absolute;left:0;bottom:0;height:.45cqh;background:linear-gradient(90deg,var(--teal),var(--mint));width:0;z-index:13;border-top-right-radius:4px}
+</style>
+</head>
+<body>
+  <div class="stage" id="stage">
+    <div class="scene" id="scene">
+
+      <div class="chrome">
+        <span class="logo"></span><span class="brandname">Atlas</span>
+        <span class="brandsub">· Strategy &amp; Operations</span>
+        <span class="dots"><i></i><i></i><i></i></span>
+      </div>
+
+      <!-- PROMPT -->
+      <div class="promptWrap" id="promptWrap">
+        <div class="kicker" id="kicker">Describe your project</div>
+        <div class="prompt" id="prompt">
+          <span class="pchip"><svg viewBox="0 0 24 24"><path d="M12 2l2.4 6.9L21 11l-6.6 2.1L12 20l-2.4-6.9L3 11l6.6-2.1z"/></svg></span>
+          <div class="ptext"><span class="ph" id="ph">Type what you want to build…</span><span id="typed"></span><span class="caret" id="caret"></span></div>
+          <span class="send" id="send"><svg viewBox="0 0 24 24"><path d="M3 11l18-8-8 18-2-7-8-3z"/></svg></span>
+        </div>
+        <div class="hint" id="hint">Press Enter to generate the plan</div>
+      </div>
+
+      <!-- THINKING -->
+      <div class="think" id="think">
+        <div class="thead"><span class="spin"></span><b>Decomposing your project…</b></div>
+        <div class="step" id="st1"><span class="tick"><svg viewBox="0 0 24 24"><polyline points="4 12 10 18 20 6"/></svg></span>Enumerating functional lenses</div>
+        <div class="step" id="st2"><span class="tick"><svg viewBox="0 0 24 24"><polyline points="4 12 10 18 20 6"/></svg></span>Generating modules &amp; tools</div>
+        <div class="step" id="st3"><span class="tick"><svg viewBox="0 0 24 24"><polyline points="4 12 10 18 20 6"/></svg></span>Validating dependencies</div>
+      </div>
+
+      <!-- CANVAS -->
+      <div class="canvasView" id="canvasView">
+        <div class="canvas">
+          <div class="ctitle" id="ctitle">Graduate Recruitment Drive <span class="pill">3 OFFICES · AUTO-PLANNED</span> <span class="recalc" id="recalc"><span class="mini"></span>Updating linked components…</span></div>
+          <div class="grid" id="grid">
+
+            <div class="tile opener" id="flowTile">
+              <div class="th"><span class="ic">__FLOW__</span><b>Project flow</b><span class="ln"></span></div>
+              <div class="mflow">
+                <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+                  <defs><marker id="m1" markerWidth="4" markerHeight="4" refX="3" refY="2" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L4,2 L0,4 z" fill="#00A896" stroke="none"/></marker></defs>
+                  <line x1="44" y1="39" x2="55" y2="39" marker-end="url(#m1)"/>
+                  <line x1="75" y1="52" x2="75" y2="63" marker-end="url(#m1)"/>
+                  <line x1="55" y1="77" x2="45" y2="77" marker-end="url(#m1)"/>
+                </svg>
+                <div class="mnode" id="mA">Hiring</div><div class="mnode" id="mB">Marketing</div>
+                <div class="mnode" id="mC">Onboarding</div><div class="mnode" id="mD">Setup</div>
+              </div>
+            </div>
+
+            <div class="tile" id="tile2">
+              <div class="th"><span class="ic">__CLOCK__</span><b>Timeline</b><span class="ln"></span></div>
+              <div style="position:relative;flex:1;display:flex;flex-direction:column;justify-content:center;gap:.9cqh;padding:.2cqh .2cqw">
+                <div style="display:flex;align-items:center;gap:.6cqw"><span style="font-size:.92cqw;color:var(--slate);width:5cqw;font-weight:600">Hiring</span><span style="height:1cqh;background:var(--teal);border-radius:3px;width:55%"></span></div>
+                <div style="display:flex;align-items:center;gap:.6cqw"><span style="font-size:.92cqw;color:var(--slate);width:5cqw;font-weight:600">Mktg</span><span style="height:1cqh;background:var(--sea);border-radius:3px;width:48%;margin-left:18%"></span></div>
+                <div style="display:flex;align-items:center;gap:.6cqw"><span style="font-size:.92cqw;color:var(--slate);width:5cqw;font-weight:600">Ops</span><span style="height:1cqh;background:var(--mint);border-radius:3px;width:46%;margin-left:34%"></span></div>
+                <div class="ds" id="tlNew" style="display:flex;align-items:center;gap:.6cqw;transform:translateX(-6px)"><span style="font-size:.92cqw;color:#0f7d57;width:5cqw;font-weight:700">Legal</span><span style="height:1cqh;background:#0f7d57;border-radius:3px;width:30%;margin-left:50%"></span></div>
+                <div style="display:flex;align-items:center;gap:.6cqw"><span style="font-size:.92cqw;color:var(--slate);width:5cqw;font-weight:600">Onb</span><span id="onbBar" style="height:1cqh;background:var(--teal);border-radius:3px;width:24%;margin-left:60%;transition:margin-left .6s, width .6s"></span></div>
+              </div>
+            </div>
+
+            <div class="tile" id="tile3">
+              <div class="th"><span class="ic">__TABLE__</span><b>Live tracker</b><span class="ln"></span></div>
+              <div style="flex:1;font-size:.9cqw;color:var(--darktext)">
+                <div style="display:grid;grid-template-columns:1.7fr .5fr .9fr;background:var(--teal);color:#fff;font-weight:700;border-radius:.4cqw .4cqw 0 0;padding:.6cqh .5cqw">Task<span>Who</span><span>Status</span></div>
+                <div style="display:grid;grid-template-columns:1.7fr .5fr .9fr;padding:.6cqh .5cqw;border-bottom:1px solid #eef3f3">Post JD<span>R</span><span style="color:#1B7A4B;font-weight:700">Done</span></div>
+                <div style="display:grid;grid-template-columns:1.7fr .5fr .9fr;padding:.6cqh .5cqw;border-bottom:1px solid #eef3f3">Book venue<span>O</span><span style="color:#9A6B00;font-weight:700">WIP</span></div>
+                <div class="ds" id="trkNew" style="display:grid;grid-template-columns:1.7fr .5fr .9fr;padding:.6cqh .5cqw;background:#eafbf4;border-radius:.3cqw">Background checks<span>O</span><span style="color:#9A6B00;font-weight:700">New</span></div>
+              </div>
+            </div>
+
+            <div class="tile" id="tile4">
+              <div class="th"><span class="ic">__DOC__</span><b>Collaterals · your brand</b><span class="ln"></span></div>
+              <div style="flex:1;display:flex;gap:.9cqw;align-items:center;justify-content:center">
+                <div class="opener" id="onePager" style="width:42%;background:#fff;border:1px solid #e2eaea;border-radius:.4cqw;overflow:hidden;box-shadow:0 .4cqw 1cqw rgba(0,0,0,.05)">
+                  <div style="height:1.5cqh;background:var(--brand)"></div>
+                  <div style="padding:.7cqh .5cqw;display:flex;flex-direction:column;gap:.45cqh"><span style="height:.5cqh;background:#e3eaea;border-radius:2px"></span><span style="height:.5cqh;background:#e3eaea;border-radius:2px"></span><span style="height:.5cqh;width:60%;background:#e3eaea;border-radius:2px"></span></div>
+                  <div style="text-align:center;font-size:.78cqw;color:var(--slate);padding-bottom:.5cqh">One-pager</div>
+                </div>
+                <div style="width:42%;background:#fff;border:1px solid #e2eaea;border-radius:.4cqw;overflow:hidden">
+                  <div style="height:2.4cqh;background:linear-gradient(135deg,var(--brand),#ee8a72);display:flex;align-items:center;justify-content:center;color:#fff;font-family:var(--disp);font-weight:600;font-size:1cqw">HIRING</div>
+                  <div style="padding:.7cqh .5cqw;display:flex;flex-direction:column;gap:.45cqh"><span style="height:.5cqh;background:#e3eaea;border-radius:2px"></span><span style="height:.5cqh;width:50%;background:#e3eaea;border-radius:2px"></span></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="tile" id="tile5">
+              <div class="th"><span class="ic">__TEAM__</span><b>Staffing plan</b><span class="ln"></span></div>
+              <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:.9cqh;font-size:1cqw;color:var(--darktext)">
+                <div style="display:flex;justify-content:space-between;align-items:center">Recruiters<span style="border:1px solid var(--sea);color:var(--teal);font-weight:700;border-radius:1cqw;padding:.2cqh .7cqw;font-size:.9cqw;background:#f1faf9">×2</span></div>
+                <div style="display:flex;justify-content:space-between;align-items:center">Marketing<span style="border:1px solid var(--sea);color:var(--teal);font-weight:700;border-radius:1cqw;padding:.2cqh .7cqw;font-size:.9cqw;background:#f1faf9">×1</span></div>
+                <div style="display:flex;justify-content:space-between;align-items:center">Ops lead<span style="border:1px solid var(--sea);color:var(--teal);font-weight:700;border-radius:1cqw;padding:.2cqh .7cqw;font-size:.9cqw;background:#f1faf9">×1</span></div>
+                <div style="display:flex;justify-content:space-between;align-items:center">Hiring managers<span style="border:1px solid var(--sea);color:var(--teal);font-weight:700;border-radius:1cqw;padding:.2cqh .7cqw;font-size:.9cqw;background:#f1faf9">×3</span></div>
+              </div>
+            </div>
+
+            <div class="tile" id="tile6">
+              <div class="th"><span class="ic">__TOOLS__</span><b>Tools + integrations</b><span class="ln"></span></div>
+              <div style="flex:1;display:flex;flex-direction:column;gap:1cqh;justify-content:center">
+                <div style="display:flex;flex-wrap:wrap;gap:.55cqw">
+                  <span style="font-size:.9cqw;background:#f1f7f7;border:1px solid #d6e6e4;border-radius:1cqw;padding:.3cqh .8cqw;font-weight:600">ATS</span>
+                  <span style="font-size:.9cqw;background:#f1f7f7;border:1px solid #d6e6e4;border-radius:1cqw;padding:.3cqh .8cqw;font-weight:600">Calendly</span>
+                  <span style="font-size:.9cqw;background:#f1f7f7;border:1px solid #d6e6e4;border-radius:1cqw;padding:.3cqh .8cqw;font-weight:600">Canva</span>
+                  <span class="ds" id="toolNew" style="font-size:.9cqw;background:#eafbf4;border:1px solid #aee9d4;color:#0f7d57;border-radius:1cqw;padding:.3cqh .8cqw;font-weight:700">DocuSign</span>
+                </div>
+                <div style="background:#f6fafa;border:1px solid #e2ecec;border-radius:.6cqw;padding:.7cqh .7cqw;font-size:.9cqw"><b style="color:var(--sea)">AI prompt</b> <span style="color:var(--slate);font-style:italic">“Draft a graduate JD in our tone…”</span></div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- FLOW EDITOR -->
+      <div class="editor" id="flowEditor">
+        <div class="ehead"><span class="ic">__FLOW__</span><b>Project flow</b><span class="tag">EDITING</span></div>
+        <div class="fcanvas">
+          <div class="bg"></div>
+          <svg class="fconn" viewBox="0 0 100 100" preserveAspectRatio="none">
+            <defs><marker id="m2" markerWidth="4" markerHeight="4" refX="3" refY="2" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L4,2 L0,4 z" fill="#00A896" stroke="none"/></marker></defs>
+            <line x1="21" y1="24" x2="27" y2="46" marker-end="url(#m2)"/>
+            <line x1="21" y1="68" x2="27" y2="46" marker-end="url(#m2)"/>
+            <line x1="45" y1="46" x2="51" y2="24" marker-end="url(#m2)"/>
+            <line x1="45" y1="46" x2="51" y2="68" marker-end="url(#m2)"/>
+            <line x1="69" y1="24" x2="75" y2="24" marker-end="url(#m2)"/>
+            <line x1="69" y1="68" x2="75" y2="68" marker-end="url(#m2)"/>
+            <line class="newc" id="nc1" x1="60" y1="76" x2="50" y2="80" marker-end="url(#m2)"/>
+            <line class="newc" id="nc2" x1="60" y1="87" x2="78" y2="76" marker-end="url(#m2)"/>
+          </svg>
+
+          <div class="fnode" id="fN1" style="left:3%;top:16%;width:18%;height:16%">Define roles</div>
+          <div class="fnode" id="fN2" style="left:3%;top:60%;width:18%;height:16%">Job descriptions</div>
+          <div class="fnode" id="fN3" style="left:27%;top:38%;width:18%;height:16%">Source &amp; post</div>
+          <div class="fnode" id="fN4" style="left:51%;top:16%;width:18%;height:16%">Screen CVs</div>
+          <div class="fnode" id="fN5" style="left:51%;top:60%;width:18%;height:16%">Interviews</div>
+          <div class="fnode" id="fN6" style="left:75%;top:16%;width:18%;height:16%">Offers</div>
+          <div class="fnode" id="fTarget" style="left:75%;top:60%;width:18%;height:16%">
+            <span class="lbl old" id="feOld">Vendor setup</span>
+            <span class="lbl new" id="feNew">Legal &amp; Compliance</span>
+          </div>
+          <div class="fnode" id="fNew" style="left:40%;top:80%;width:20%;height:15%">Background checks</div>
+
+          <svg class="scribble" id="feScribble" style="left:75%;top:60%;width:18%;height:16%" viewBox="0 0 100 36" preserveAspectRatio="none">
+            <path d="M6,20 q8,-14 16,-2 q7,11 15,-2 q8,-12 16,0 q7,11 15,-3 q6,-9 11,-1"/>
+          </svg>
+          <svg class="sketch" id="feSketch" style="left:40%;top:80%;width:20%;height:15%" viewBox="0 0 100 60" preserveAspectRatio="none">
+            <path d="M6,12 q22,-7 44,-3 q24,3 46,2 q-3,14 -1,30 q-24,5 -47,2 q-22,-2 -42,1 q4,-15 1,-32 z"/>
+          </svg>
+
+          <div class="pencil" id="fePencil" style="left:86%;top:4%">
+            <svg viewBox="0 0 64 64"><g><path d="M8 56 L14 42 L48 8 L56 16 L22 50 Z" fill="#F5C453"/><path d="M48 8 L56 16 L52 20 L44 12 Z" fill="#5A6B6D"/><path d="M8 56 L14 42 L18 46 Z" fill="#2b2b2b"/><path d="M14 42 L48 8 L52 12 L18 46 Z" fill="#E8B23E"/></g></svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- DOC EDITOR -->
+      <div class="editor" id="docEditor">
+        <div class="ehead"><span class="ic">__DOC__</span><b>Recruitment One-Pager</b><span class="tag">.DOCX</span>
+          <button class="dl" id="dlBtn"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg>Download</button>
+          <button class="close" id="docClose"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>
+        <div class="docwin">
+          <div class="brandbar"></div>
+          <div class="doc-h1">Graduate Recruitment Drive</div>
+          <div class="doc-meta">People Operations · 3 offices · Confidential</div>
+          <div class="doc-body">
+            <div class="doc-label">Objective</div>
+            <p><span class="doc-line" id="docLineA">Hire 20 graduates across 3 offices by Q3.</span><span class="doc-caret" id="docCaretA"></span></p>
+            <div class="doc-label">Ownership</div>
+            <p><span class="doc-line" id="docLineB">Owned by People Ops.</span><span class="doc-caret" id="docCaretB"></span></p>
+            <div class="doc-label">Approach</div>
+            <p style="font-size:1.5cqw;color:var(--darktext);line-height:1.7">Source through ATS and campus partners, screen and interview in two rounds, then extend offers with a standard package.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- OVERLAYS -->
+      <div class="voice" id="voice">
+        <span class="mic"><svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg></span>
+        <span class="bars"><i></i><i></i><i></i><i></i><i></i></span>
+        <span class="vtext" id="vtext"></span>
+      </div>
+
+      <div class="cursor" id="cursor"><svg viewBox="0 0 24 24"><path d="M4 2l16 9-7 1.5L9.5 19 4 2z" fill="#0B2B2E" stroke="#fff" stroke-width="1.2"/></svg></div>
+      <div class="ripple" id="ripple"></div>
+
+      <div class="toast" id="toastDoc"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg> one-pager.docx exported</div>
+      <div class="toast" id="toastSync"><svg viewBox="0 0 24 24"><polyline points="4 12 10 18 20 6"/></svg> 3 linked components synced</div>
+
+      <div class="titlecard" id="titlecard">
+        <div class="tc-logo"></div>
+        <div class="tc-title">From one line<br>to a <em>living plan.</em></div>
+        <div class="tc-sub">Describe it. Draw on it. Edit anything — and the whole plan updates itself.</div>
+      </div>
+
+    </div>
+
+    <button class="replay" id="replay"><svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg> Replay</button>
+    <div class="prog" id="prog"></div>
+  </div>
+
+<script>
+(function(){
+  const ICONS = {
+    FLOW:'<svg viewBox="0 0 24 24" fill="none" stroke="#028090" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="15" width="6" height="6" rx="1"/><path d="M9 6h6a2 2 0 0 1 2 2v7"/></svg>',
+    CLOCK:'<svg viewBox="0 0 24 24" fill="none" stroke="#028090" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    TABLE:'<svg viewBox="0 0 24 24" fill="none" stroke="#028090" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg>',
+    DOC:'<svg viewBox="0 0 24 24" fill="none" stroke="#028090" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>',
+    TEAM:'<svg viewBox="0 0 24 24" fill="none" stroke="#028090" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 5a3 3 0 0 1 0 6M21 20a6 6 0 0 0-5-5.9"/></svg>',
+    TOOLS:'<svg viewBox="0 0 24 24" fill="none" stroke="#028090" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h18v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M8 8V6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></svg>'
+  };
+  const scene = document.getElementById('scene');
+  const initialHTML = scene.innerHTML;
+  const TOTAL = 31000;
+  let timers = [];
+  const T = (ms, fn) => timers.push(setTimeout(fn, ms));
+
+  function injectIcons(){
+    scene.querySelectorAll('.ic').forEach(el=>{
+      const k = el.textContent.trim().replace(/_/g,'');
+      if(ICONS[k]) el.innerHTML = ICONS[k];
+    });
+  }
+  function typeInto(el, text, start, per){
+    for(let i=0;i<text.length;i++) T(start+i*per, ()=>{ el.textContent = text.slice(0,i+1); });
+    return start + text.length*per;
+  }
+  function clickAt(cursor, ripple, leftPct, topPct, at){
+    T(at, ()=>{ cursor.classList.add('show'); cursor.style.left=leftPct+'%'; cursor.style.top=topPct+'%'; });
+    T(at+650, ()=>{ ripple.style.left=leftPct+'%'; ripple.style.top=topPct+'%'; ripple.classList.remove('go'); void ripple.offsetWidth; ripple.classList.add('go'); });
+  }
+
+  function run(){
+    timers.forEach(clearTimeout); timers = [];
+    scene.innerHTML = initialHTML;
+    injectIcons();
+    const $ = id => document.getElementById(id);
+
+    const promptWrap=$('promptWrap'),kicker=$('kicker'),prompt=$('prompt'),ph=$('ph'),typed=$('typed'),caret=$('caret'),send=$('send'),hint=$('hint'),
+      think=$('think'),st1=$('st1'),st2=$('st2'),st3=$('st3'),
+      canvasView=$('canvasView'),ctitle=$('ctitle'),recalc=$('recalc'),
+      flowEditor=$('flowEditor'),docEditor=$('docEditor'),
+      fePencil=$('fePencil'),feScribble=$('feScribble'),feSketch=$('feSketch'),
+      feOld=$('feOld'),feNew=$('feNew'),fTarget=$('fTarget'),fNew=$('fNew'),nc1=$('nc1'),nc2=$('nc2'),
+      voice=$('voice'),vtext=$('vtext'),cursor=$('cursor'),ripple=$('ripple'),
+      docLineA=$('docLineA'),docCaretA=$('docCaretA'),docLineB=$('docLineB'),docCaretB=$('docCaretB'),docClose=$('docClose'),dlBtn=$('dlBtn'),
+      toastDoc=$('toastDoc'),toastSync=$('toastSync'),titlecard=$('titlecard'),replay=$('replay'),prog=$('prog');
+    const fnodes = ['fN1','fN2','fN3','fN4','fN5','fN6','fTarget'].map($);
+    const tiles = ['flowTile','tile2','tile3','tile4','tile5','tile6'].map($);
+
+    prog.style.transition='none'; prog.style.width='0'; void prog.offsetWidth;
+    prog.style.transition='width '+TOTAL+'ms linear'; prog.style.width='100%';
+    replay.classList.remove('show');
+
+    /* S1 prompt */
+    T(300,()=>kicker.classList.add('show'));
+    T(450,()=>prompt.classList.add('show'));
+    T(900,()=>{prompt.classList.add('active');ph.style.display='none';});
+    T(1100,()=>hint.classList.add('show'));
+    const tE = typeInto(typed,"I want to start an HR recruitment drive",1150,50);
+    T(tE+250,()=>{caret.classList.add('hide');send.classList.add('go');});
+    T(tE+650,()=>promptWrap.classList.add('lift'));
+
+    /* S2 think */
+    const tk=tE+750;
+    T(tk,()=>think.classList.add('show'));
+    T(tk+500,()=>st1.classList.add('done'));
+    T(tk+1100,()=>st2.classList.add('done'));
+    T(tk+1700,()=>st3.classList.add('done'));
+    T(tk+2200,()=>think.classList.add('out'));
+
+    /* S3 canvas */
+    const tc=tk+2450;
+    T(tc,()=>{canvasView.classList.add('show');ctitle.classList.add('show');});
+    tiles.forEach((tl,i)=>T(tc+250+i*150,()=>tl.classList.add('in')));
+
+    /* S4 expand flow editor */
+    const tf=tc+250+tiles.length*150+700;
+    T(tf,()=>flowEditor.classList.add('show'));
+    fnodes.forEach((n,i)=>T(tf+250+i*70,()=>n.classList.add('in')));
+
+    /* S5a scratch + voice replace */
+    const tp=tf+1500;
+    T(tp,()=>fePencil.classList.add('show'));
+    T(tp+150,()=>{fePencil.style.left='80%';fePencil.style.top='54%';});
+    T(tp+1000,()=>{feScribble.classList.add('draw');fePencil.classList.add('scratch');});
+    const tv=tp+1650;
+    T(tv,()=>voice.classList.add('show'));
+    const tvEnd=typeInto(vtext,"Replace ‘Vendor setup’ with ‘Legal & Compliance’",tv+250,30);
+    const tsw=tvEnd+300;
+    T(tsw,()=>{feOld.style.opacity='0';feNew.style.opacity='1';feScribble.style.transition='opacity .4s';feScribble.style.opacity='0';fTarget.classList.add('swapped');fePencil.classList.remove('scratch');fePencil.style.opacity='0';});
+    T(tsw+500,()=>voice.classList.remove('show'));
+
+    /* S5b draw a new component by hand */
+    const td=tsw+900;
+    T(td,()=>{fePencil.style.opacity='1';fePencil.style.left='44%';fePencil.style.top='74%';});
+    T(td+900,()=>feSketch.classList.add('draw'));   /* hand-draw rough box */
+    const tsn=td+1900;
+    T(tsn,()=>{                                      /* snap sketch -> clean node */
+      feSketch.classList.add('fade');
+      fNew.classList.add('in','fresh');
+      nc1.classList.add('in'); nc2.classList.add('in');
+      fePencil.style.opacity='0';
+    });
+
+    /* S6 collapse flow editor */
+    const tfo=tsn+1100;
+    T(tfo,()=>flowEditor.classList.remove('show'));
+    T(tfo+600,()=>$('flowTile').classList.add('hl'));
+    T(tfo+1400,()=>$('flowTile').classList.remove('hl'));
+
+    /* S7 open collaterals -> doc editor */
+    const tdoc=tfo+1200;
+    clickAt(cursor,ripple,17,72,tdoc);            /* click the one-pager */
+    T(tdoc+900,()=>{cursor.classList.remove('show');docEditor.classList.add('show');});
+    /* edit line A */
+    const tea=tdoc+1700;
+    T(tea,()=>{docLineA.classList.add('editing');docCaretA.classList.add('on');});
+    T(tea+300,()=>docLineA.textContent='');
+    typeInto(docLineA,"Hire 30 graduates across 3 offices by Q2.",tea+450,30);
+    T(tea+450+41*30+200,()=>{docLineA.classList.remove('editing');docCaretA.classList.remove('on');});
+    /* edit line B */
+    const teb=tea+450+41*30+500;
+    T(teb,()=>{docLineB.classList.add('editing');docCaretB.classList.add('on');});
+    T(teb+300,()=>docLineB.textContent='');
+    typeInto(docLineB,"Owned by People Ops, with Legal sign-off.",teb+450,30);
+    T(teb+450+41*30+200,()=>{docLineB.classList.remove('editing');docCaretB.classList.remove('on');});
+    /* download then close */
+    const tdl=teb+450+41*30+600;
+    clickAt(cursor,ripple,72,15,tdl);
+    T(tdl+700,()=>{toastDoc.classList.add('show');});
+    const tcl=tdl+1500;
+    clickAt(cursor,ripple,90,15,tcl);
+    T(tcl+650,()=>{cursor.classList.remove('show');docEditor.classList.remove('show');});
+    T(tdl+700+2200,()=>toastDoc.classList.remove('show'));
+
+    /* S8 downstream sync */
+    const tr=tcl+1100;
+    T(tr,()=>recalc.classList.add('show'));
+    T(tr+400,()=>{$('tile2').classList.add('hl');$('tlNew').classList.add('in');$('onbBar').style.marginLeft='70%';});
+    T(tr+900,()=>{$('tile6').classList.add('hl');$('toolNew').classList.add('in');});
+    T(tr+1400,()=>{$('tile3').classList.add('hl');$('trkNew').classList.add('in');});
+    T(tr+2000,()=>{recalc.classList.remove('show');$('tile2').classList.remove('hl');$('tile6').classList.remove('hl');$('tile3').classList.remove('hl');});
+    T(tr+2100,()=>toastSync.classList.add('show'));
+    T(tr+3500,()=>toastSync.classList.remove('show'));
+
+    /* S9 title */
+    const tt=tr+3300;
+    T(tt,()=>titlecard.classList.add('show'));
+
+    T(TOTAL,()=>replay.classList.add('show'));
+    replay.addEventListener('click',run,{once:true});
+  }
+
+  window.addEventListener('load',()=>setTimeout(run,500));
+})();
+</script>
+</body>
+</html>
